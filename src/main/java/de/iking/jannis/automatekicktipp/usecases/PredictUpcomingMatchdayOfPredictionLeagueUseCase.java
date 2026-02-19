@@ -1,23 +1,31 @@
 package de.iking.jannis.automatekicktipp.usecases;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class PredictUpcomingMatchdayOfPredictionLeagueUseCase {
 
-    private PredictionGenerationGateway predictionGenerationGateway;
-    private PredictionPlatformGateway predictionPlatformGateway;
+    private final PredictionGenerationGateway predictionGenerationGateway;
+    private final PredicitionPlatformUserRepositoryGateway predicitionPlatformUserRepositoryGateway;
+    private final PredictionPlatformGateway predictionPlatformGateway;
 
     public void predictUpcomingMatchdayOfPredictionLeague(){
         predictionGenerationGateway.getPredicionsForMatchday();
+        predicitionPlatformUserRepositoryGateway.getUserForPredictionPlatform();
         predictionPlatformGateway.placePredictionsOnPlatform();
     }
 
-    private interface PredictionGenerationGateway {
+    public interface PredictionGenerationGateway {
         void getPredicionsForMatchday();
     }
 
-    private interface PredictionPlatformGateway {
+    public interface PredicitionPlatformUserRepositoryGateway {
+        void getUserForPredictionPlatform();
+    }
+
+    public interface PredictionPlatformGateway {
         void placePredictionsOnPlatform();
     }
 }

@@ -12,7 +12,8 @@ kept neutral to make expansion to other platforms possible.
 Despite the website "kicktipp" mainly being used by germans, this repository shall only use english vocabulary.
 In the following a dictionary for domain specific words is provided:
 
-| German    | English           |
-|-----------|-------------------|
-| tippen    | predict           |
-| Tipprunde | prediction league |
+| German                                | English             |
+|---------------------------------------|---------------------|
+| tippen                                | predict             |
+| Tipprunde                             | prediction league   |
+| Tipp-Plattform (wie z.B. kicktipp.de) | prediction platform |
