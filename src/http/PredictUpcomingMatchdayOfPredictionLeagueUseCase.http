@@ -1,1 +1,1 @@
-{{backend-url}}/usecases/predict-upcoming-matchday-of-prediction-league
+POST {{backend-url}}/usecases/predict-upcoming-matchday-of-prediction-league
