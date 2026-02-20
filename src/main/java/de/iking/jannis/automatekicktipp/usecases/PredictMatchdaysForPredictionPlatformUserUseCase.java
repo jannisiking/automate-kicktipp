@@ -10,7 +10,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PredictMatchdaysForPredictionPlatformUserUseCase {
 
-    private final MatchdayInformationGateway matchdayInformationGateway;
     private final PredictionGenerationGateway predictionGenerationGateway;
     private final PredicitionPlatformUserRepositoryGateway predicitionPlatformUserRepositoryGateway;
     private final PredictionPlatformGateway predictionPlatformGateway;
@@ -21,16 +20,11 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         for(PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers){
             List<PredictionLeague> predictionLeaguesOfPlatformUser = predictionLeagueGateway.getPredictionLeaguesForPredictionPlatformUser(predictionPlatformUser);
             for (PredictionLeague predictionLeague : predictionLeaguesOfPlatformUser) {
-                // Improvement -> if multiple platformUsers are on this system, getting matchdayInformation and predictions should handled once for all users instead of in loop
-                List<Match> matchesOfMatchday = matchdayInformationGateway.getMatchesOfUpcomingMatchday(predictionLeague.footballLeague(), predictionLeague.season());
-                List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesOfMatchday);
+                List<Match> matchesToPredict = predictionPlatformGateway.getMatchesOfMatchdayToPredict(predictionPlatformUser, predictionLeague);
+                List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
                 predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions);
             }
         }
-    }
-
-    public interface MatchdayInformationGateway {
-        List<Match> getMatchesOfUpcomingMatchday(FootballLeague footballLeague, Season season);
     }
 
     public interface PredictionGenerationGateway {
@@ -43,6 +37,8 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
 
     public interface PredictionPlatformGateway {
         void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions);
+
+        List<Match> getMatchesOfMatchdayToPredict(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague);
     }
 
     public interface PredictionLeagueGateway {
