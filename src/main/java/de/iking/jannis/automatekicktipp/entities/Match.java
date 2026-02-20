@@ -1,7 +1,7 @@
 package de.iking.jannis.automatekicktipp.entities;
 
 public record Match(
-        FootballLeagueId footballLeagueId,
+        FootballLeague footballLeague,
         Season season,
         int matchday,
         TeamId homeTeamId,

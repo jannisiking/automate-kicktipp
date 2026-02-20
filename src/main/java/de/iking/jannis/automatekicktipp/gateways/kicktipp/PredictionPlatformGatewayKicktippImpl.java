@@ -14,11 +14,6 @@ import java.util.List;
 public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysForPredictionPlatformUserUseCase.PredictionPlatformGateway {
 
     @Override
-    public List<PredictionLeague> getPredictionLeaguesForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser) {
-        return List.of();
-    }
-
-    @Override
     public void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions) {
         log.info("Place predictions on kicktipp!");
     }

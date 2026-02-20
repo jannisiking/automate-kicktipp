@@ -2,7 +2,7 @@ package de.iking.jannis.automatekicktipp.entities;
 
 public record PredictionLeague(
         String name,
-        FootballLeagueId footballLeagueId,
+        FootballLeague footballLeague,
         Season season
 ) {
 }
