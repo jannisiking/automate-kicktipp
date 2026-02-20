@@ -20,7 +20,7 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         for(PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers){
             List<PredictionLeague> predictionLeaguesOfPlatformUser = predictionLeagueGateway.getPredictionLeaguesForPredictionPlatformUser(predictionPlatformUser);
             for (PredictionLeague predictionLeague : predictionLeaguesOfPlatformUser) {
-                List<Match> matchesToPredict = predictionPlatformGateway.getMatchesOfMatchdayToPredict(predictionPlatformUser, predictionLeague);
+                List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
                 List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
                 predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions);
             }
@@ -38,7 +38,7 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     public interface PredictionPlatformGateway {
         void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions);
 
-        List<Match> getMatchesOfMatchdayToPredict(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague);
+        List<Match> getUnpredictedMatchesOfUpcomingMatchday(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague);
     }
 
     public interface PredictionLeagueGateway {

@@ -4,7 +4,7 @@ public record Match(
         FootballLeague footballLeague,
         Season season,
         int matchday,
-        TeamId homeTeamId,
-        TeamId awayTeamId
+        FootballTeam homeFootballTeam,
+        FootballTeam awayFootballTeam
 ) {
 }
