@@ -1,4 +1,4 @@
-package de.iking.jannis.automatekicktipp.gateways;
+package de.iking.jannis.automatekicktipp.gateways.kicktipp;
 
 import de.iking.jannis.automatekicktipp.entities.MatchPrediction;
 import de.iking.jannis.automatekicktipp.entities.PredictionLeague;
@@ -12,13 +12,14 @@ import java.util.List;
 @Service
 @Slf4j
 public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysForPredictionPlatformUserUseCase.PredictionPlatformGateway {
+
     @Override
-    public void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions) {
-        log.info("Place predictions on kicktipp!");
+    public List<PredictionLeague> getPredictionLeaguesForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser) {
+        return List.of();
     }
 
     @Override
-    public List<PredictionLeague> getPredictionLeagueForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser) {
-        return List.of();
+    public void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions) {
+        log.info("Place predictions on kicktipp!");
     }
 }

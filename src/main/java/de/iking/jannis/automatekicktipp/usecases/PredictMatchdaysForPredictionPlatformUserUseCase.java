@@ -18,7 +18,7 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     public void predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers(){
         List<PredictionPlatformUser> predictionPlatformUsers = predicitionPlatformUserRepositoryGateway.getAllPredictionPlatformUsers();
         for(PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers){
-            List<PredictionLeague> predictionLeaguesOfPlatformUser = predictionPlatformGateway.getPredictionLeagueForPredictionPlatformUser(predictionPlatformUser);
+            List<PredictionLeague> predictionLeaguesOfPlatformUser = predictionPlatformGateway.getPredictionLeaguesForPredictionPlatformUser(predictionPlatformUser);
             for (PredictionLeague predictionLeague : predictionLeaguesOfPlatformUser) {
                 // Improvement -> if multiple platformUsers are on this system, getting matchdayInformation and predictions should handled once for all users instead of in loop
                 List<Match> matchesOfMatchday = matchdayInformationGateway.getMatchesOfUpcomingMatchday(predictionLeague.footballLeagueId(), predictionLeague.season());
@@ -43,6 +43,6 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     public interface PredictionPlatformGateway {
         void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions);
 
-        List<PredictionLeague> getPredictionLeagueForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser);
+        List<PredictionLeague> getPredictionLeaguesForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser);
     }
 }
