@@ -21,18 +21,16 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
 
     private final RestClient restClient;
     private final PredictionGenerationGatewayFootballDataMapper predictionGenerationGatewayFootballDataMapper;
+    private final FootballDataApiConfigurationProperties footballDataApiConfigurationProperties;
 
     public PredictionGenerationGatewayFootballDataImpl(
             RestClient.Builder restClientBuilder,
             PredictionGenerationGatewayFootballDataMapper predictionGenerationGatewayFootballDataMapper,
             FootballDataApiConfigurationProperties footballDataApiConfigurationProperties
     ) {
-        this.restClient = restClientBuilder
-                .baseUrl("https://api.football-data.org")
-                .defaultHeader("X-Auth-Token", footballDataApiConfigurationProperties.getApiKey())
-                .build();
-
+        this.restClient = restClientBuilder.build();
         this.predictionGenerationGatewayFootballDataMapper = predictionGenerationGatewayFootballDataMapper;
+        this.footballDataApiConfigurationProperties = footballDataApiConfigurationProperties;
     }
 
     @Override
@@ -45,17 +43,26 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         if(distinctMatchdays.size()!=1) throw new IllegalArgumentException("Handling of this is not implemented because no usage of this method should produce such input");
         if(distinctSeasons.size()!=1) throw new IllegalArgumentException("Handling of this is not implemented because no usage of this method should produce such input");
 
-        TableResponse tableResponse = getTableResponseFromFootballDataApi(distinctSeasons.getFirst(), distinctMatchdays.getFirst(), distinctLeagues.getFirst());
+        TableResponse.Standing totalStanding = getTotalTableStandingFromFootballDataApi(distinctSeasons.getFirst(), distinctMatchdays.getFirst(), distinctLeagues.getFirst());
         log.info("Getting Predictions from kicktipp!");
         return null;
     }
 
-    private TableResponse getTableResponseFromFootballDataApi(Season season, int matchday, FootballLeague footballLeague) {
-        return restClient.get().uri("/v4/competitions/{}/standings", predictionGenerationGatewayFootballDataMapper.footballLeagueToApiName(footballLeague))
-                .attribute("season", season.getStartOfSeason())
-                .attribute("matchday", matchday)
+    private TableResponse.Standing getTotalTableStandingFromFootballDataApi(Season season, int matchday, FootballLeague footballLeague) {
+        String uri = String.format("https://api.football-data.org/v4/competitions/%s/standings?season=%d&matchday=%d",
+                predictionGenerationGatewayFootballDataMapper.footballLeagueToApiName(footballLeague),
+                season.getStartOfSeason(),
+                matchday
+                );
+
+        return restClient.get().uri(uri)
+                .header("X-Auth-Token", this.footballDataApiConfigurationProperties.getApiKey())
+                .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
-                .body(TableResponse.class);
+                .body(TableResponse.class)
+                .standings().stream()
+                .filter(standing -> standing.type().equals("TOTAL"))
+                .findAny().orElseThrow();
     }
 
 
@@ -63,7 +70,8 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
             List<Standing> standings
     ){
         public record Standing(
-                List<TableEntry> table
+                List<TableEntry> table,
+                String type
         ){
 
             public record TableEntry(
