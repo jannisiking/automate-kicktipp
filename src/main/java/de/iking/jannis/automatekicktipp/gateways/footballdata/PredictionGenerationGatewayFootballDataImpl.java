@@ -1,9 +1,6 @@
 package de.iking.jannis.automatekicktipp.gateways.footballdata;
 
-import de.iking.jannis.automatekicktipp.entities.FootballLeague;
-import de.iking.jannis.automatekicktipp.entities.Match;
-import de.iking.jannis.automatekicktipp.entities.MatchPrediction;
-import de.iking.jannis.automatekicktipp.entities.Season;
+import de.iking.jannis.automatekicktipp.entities.*;
 import de.iking.jannis.automatekicktipp.usecases.PredictMatchdaysForPredictionPlatformUserUseCase;
 import lombok.extern.slf4j.Slf4j;
 import org.mapstruct.Mapper;
@@ -44,8 +41,33 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         if(distinctSeasons.size()!=1) throw new IllegalArgumentException("Handling of this is not implemented because no usage of this method should produce such input");
 
         TableResponse.Standing totalStanding = getTotalTableStandingFromFootballDataApi(distinctSeasons.getFirst(), distinctMatchdays.getFirst(), distinctLeagues.getFirst());
-        log.info("Getting Predictions from kicktipp!");
-        return null;
+
+        return matchesOfMatchday.stream().map(match -> this.createMatchPredictionForMatch(match, totalStanding)).toList();
+    }
+
+    private MatchPrediction createMatchPredictionForMatch(Match match, TableResponse.Standing totalStanding) {
+        TableResponse.Standing.TableEntry homeTeamTableEntry = totalStanding
+                .table()
+                .stream()
+                .filter(tableEntry -> tableEntry.team().tla().equals(predictionGenerationGatewayFootballDataMapper.footballTeamToApiTlaName(match.homeFootballTeam())))
+                .findAny()
+                .orElseThrow();
+
+        TableResponse.Standing.TableEntry awayTeamTableEntry = totalStanding
+                .table()
+                .stream()
+                .filter(tableEntry -> tableEntry.team().tla().equals(predictionGenerationGatewayFootballDataMapper.footballTeamToApiTlaName(match.awayFootballTeam())))
+                .findAny()
+                .orElseThrow();
+
+        // BERECHNE DIE PREDICTIONS
+
+
+        return new MatchPrediction(
+                match,
+                0,
+                0
+        );
     }
 
     private TableResponse.Standing getTotalTableStandingFromFootballDataApi(Season season, int matchday, FootballLeague footballLeague) {
@@ -103,5 +125,26 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         @ValueMapping(source = "BUNDESLIGA_2", target = "BL2")
         @ValueMapping(source = MappingConstants.ANY_UNMAPPED, target = MappingConstants.THROW_EXCEPTION)
         abstract String footballLeagueToApiName(FootballLeague footballLeague);
+
+        @ValueMapping(source = "MAINZ", target = "M05")
+        @ValueMapping(source = "HAMBURG", target = "HSV")
+        @ValueMapping(source = "BAYERN", target = "FCB")
+        @ValueMapping(source = "FRANKFURT", target = "SGE")
+        @ValueMapping(source = "KOELN", target = "KOE")
+        @ValueMapping(source = "HOFFENHEIM", target = "TSG")
+        @ValueMapping(source = "WOLFSBURG", target = "WOB")
+        @ValueMapping(source = "AUGSBURG", target = "FCA")
+        @ValueMapping(source = "UNION_BERLIN", target = "UNB")
+        @ValueMapping(source = "LEVERKUSEN", target = "B04")
+        @ValueMapping(source = "LEIPZIG", target = "RBL")
+        @ValueMapping(source = "DORTMUND", target = "BVB")
+        @ValueMapping(source = "FREIBURG", target = "SCF")
+        @ValueMapping(source = "GLADBACH", target = "BMG")
+        @ValueMapping(source = "PAULI", target = "STP")
+        @ValueMapping(source = "BREMEN", target = "SVW")
+        @ValueMapping(source = "HEIDENHEIM", target = "HEI")
+        @ValueMapping(source = "STUTTGART", target = "VFB")
+        @ValueMapping(source = MappingConstants.ANY_UNMAPPED, target = MappingConstants.THROW_EXCEPTION)
+        abstract String footballTeamToApiTlaName(FootballTeam footballTeam);
     }
 }
