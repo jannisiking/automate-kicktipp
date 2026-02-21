@@ -60,7 +60,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
 
             // GETTING MATCHES
 
-            ClassicHttpRequest getMatchesOfCurrentMatchdayHttpRequest = ClassicRequestBuilder.get("https://www.kicktipp.de/matellia-maschinen/tippabgabe")
+            ClassicHttpRequest getMatchesOfCurrentMatchdayHttpRequest = ClassicRequestBuilder.get("https://www.kicktipp.de/matellia-maschinen/tippabgabe") // TODO: ADD NAME FROM LEAGUE
                     .build();
 
             return closeableHttpClient.execute(getMatchesOfCurrentMatchdayHttpRequest, response -> {
@@ -91,7 +91,8 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
     }
 
     private int parseMatchdayFromHtmlDocument(Document htmlDocument) {
-        return 0;
+        String spieltagIntexAsString = htmlDocument.select("input[name=spieltagIndex]").val();
+        return Integer.parseInt(spieltagIntexAsString);
     }
 
     private List<KicktippPredictionEntry> parseKicktippPredictionEntriesFromHtmlDocument(Document htmlDocument) {
