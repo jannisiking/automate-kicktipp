@@ -15,16 +15,16 @@ import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
-import org.mapstruct.ValueMapping;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.mapstruct.*;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -95,7 +95,36 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
     }
 
     private List<KicktippPredictionEntry> parseKicktippPredictionEntriesFromHtmlDocument(Document htmlDocument) {
-        return null;
+        ArrayList<KicktippPredictionEntry> result = new ArrayList<>();
+        Elements tableRowElements = htmlDocument.select("tr:not(.label)");
+
+        for(Element tableRowElement : tableRowElements){
+            if(tableRowElement.select(".nichttippbar").isEmpty()){
+                Elements teamNamesOfRow = tableRowElement.select(".nw:not(.kicktipp-time):not(.quoten)");
+                Elements predictedGoalInputsOfRow = tableRowElement.select("input[inputmode]");
+
+                Element predictedHomeGoalsInput = predictedGoalInputsOfRow.get(0);
+                Element predictedAwayGoalsInput = predictedGoalInputsOfRow.get(1);
+                Integer predictedHomeGoals = null;
+                Integer predictedAwayGoals = null;
+
+                if(!predictedHomeGoalsInput.val().isBlank()){
+                    predictedHomeGoals = Integer.parseInt(predictedHomeGoalsInput.val());
+                }
+                if(!predictedAwayGoalsInput.val().isBlank()){
+                    predictedAwayGoals = Integer.parseInt(predictedAwayGoalsInput.val());
+                }
+
+
+                result.add(new KicktippPredictionEntry(
+                        teamNamesOfRow.get(0).text(),
+                        teamNamesOfRow.get(1).text(),
+                        predictedHomeGoals,
+                        predictedAwayGoals
+                ));
+            }
+        }
+        return result;
     }
 
 
@@ -120,6 +149,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
         @ValueMapping(source = "Werder Bremen", target = "BREMEN")
         @ValueMapping(source = "1. FC Heidenheim 1846", target = "HEIDENHEIM")
         @ValueMapping(source = "VfB Stuttgart", target = "STUTTGART")
+        @ValueMapping(source = MappingConstants.ANY_UNMAPPED, target = MappingConstants.THROW_EXCEPTION)
         abstract FootballTeam mapStringToFootballTeam(String teamName);
 
 
@@ -136,7 +166,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
         );
     }
 
-    private record KicktippPredictionEntry(
+    public record KicktippPredictionEntry(
             String homeTeamName,
             String awayTeamName,
             @Nullable Integer homeTeamGoals,
