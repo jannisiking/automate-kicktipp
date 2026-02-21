@@ -1,8 +1,18 @@
 package de.iking.jannis.automatekicktipp.entities;
 
-public record Season(String season) {
+public class Season {
+    private final int startYear;
 
-    public Season {
-        if(!season.matches("^\\d{2}/\\d{2}$")) throw new IllegalArgumentException("The Season name has no valid format");
+    private Season(Integer startYear) {
+        if(startYear== null) throw new IllegalArgumentException("Start year cannot be null");
+        this.startYear = startYear;
+    }
+
+    public static Season fromStartYear(Integer startYear){
+        return new Season(startYear);
+    }
+
+    public int getStartOfSeason(){
+        return this.startYear;
     }
 }

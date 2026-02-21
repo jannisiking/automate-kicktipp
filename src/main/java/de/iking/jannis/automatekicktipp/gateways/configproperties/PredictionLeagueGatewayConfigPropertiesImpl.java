@@ -8,6 +8,7 @@ import de.iking.jannis.automatekicktipp.usecases.PredictMatchdaysForPredictionPl
 import lombok.RequiredArgsConstructor;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,10 +31,12 @@ public class PredictionLeagueGatewayConfigPropertiesImpl implements PredictMatch
 
     @Mapper
     public abstract static class PredictionLeagueMapper{
+        @Mapping(target = "season", source = "seasonStart", qualifiedByName = "seasonMapper")
         abstract PredictionLeague toEntity(PredictionLeaguesOfPlatformUserConfigurationProperties predictionLeaguesOfPlatformUserConfigurationProperties);
 
-        Season map(String value){
-            return new Season(value);
+        @Named("seasonMapper")
+        Season mapSeason(Integer value){
+            return Season.fromStartYear(value);
         }
     }
 }

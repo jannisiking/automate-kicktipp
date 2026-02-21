@@ -18,6 +18,6 @@ public class PredictionLeaguesOfPlatformUsersConfigurationProperties {
     public static class PredictionLeaguesOfPlatformUserConfigurationProperties {
         private String name;
         private FootballLeague footballLeague;
-        private String season;
+        private Integer seasonStart;
     }
 }
