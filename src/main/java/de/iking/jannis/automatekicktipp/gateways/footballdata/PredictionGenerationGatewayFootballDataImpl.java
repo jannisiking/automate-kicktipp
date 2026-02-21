@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
+// TODO: REFACTOREN NACH CLEAN CODE
 @Service
 @Slf4j
 public class PredictionGenerationGatewayFootballDataImpl implements PredictMatchdaysForPredictionPlatformUserUseCase.PredictionGenerationGateway {
@@ -60,14 +61,29 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
                 .findAny()
                 .orElseThrow();
 
-        // BERECHNE DIE PREDICTIONS
+        TableResponse.Standing.TableEntry winnerEntry;
 
+        if(homeTeamTableEntry.position()<awayTeamTableEntry.position()){
+            winnerEntry = homeTeamTableEntry;
+        } else {
+            winnerEntry = awayTeamTableEntry;
+        }
 
-        return new MatchPrediction(
-                match,
-                0,
-                0
-        );
+        int predictedWinnerGoals = Math.ceilDiv(winnerEntry.goalsFor(), winnerEntry.playedGames());
+
+        if(winnerEntry.equals(homeTeamTableEntry)){
+            return new MatchPrediction(
+                    match,
+                    predictedWinnerGoals,
+                    0 // TODO: IMPLEMENT AN ALGORITHM THAT DYNAMICALLY CALCULATES THAT
+            );
+        } else {
+            return new MatchPrediction(
+                    match,
+                    0, // TODO: IMPLEMENT AN ALGORITHM THAT DYNAMICALLY CALCULATES THAT
+                    predictedWinnerGoals
+            );
+        }
     }
 
     private TableResponse.Standing getTotalTableStandingFromFootballDataApi(Season season, int matchday, FootballLeague footballLeague) {
@@ -97,6 +113,7 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         ){
 
             public record TableEntry(
+                    int position,
                     Team team,
                     int playedGames,
                     int won,
