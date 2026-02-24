@@ -34,8 +34,8 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
     @Override
     public List<MatchPrediction> getPredicionsForMatches(List<Match> matchesOfMatchday) {
         List<FootballLeague> distinctLeagues = matchesOfMatchday.stream().map(Match::footballLeague).distinct().toList();
-        List<Integer> distinctMatchdays = matchesOfMatchday.stream().map(Match::matchday).toList();
-        List<Season> distinctSeasons = matchesOfMatchday.stream().map(Match::season).toList();
+        List<Integer> distinctMatchdays = matchesOfMatchday.stream().map(Match::matchday).distinct().toList();
+        List<Season> distinctSeasons = matchesOfMatchday.stream().map(Match::season).distinct().toList();
 
         if(distinctLeagues.size()!=1) throw new IllegalArgumentException("Handling of this is not implemented because no usage of this method should produce such input");
         if(distinctMatchdays.size()!=1) throw new IllegalArgumentException("Handling of this is not implemented because no usage of this method should produce such input");

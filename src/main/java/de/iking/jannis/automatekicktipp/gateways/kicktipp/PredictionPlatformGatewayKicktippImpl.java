@@ -25,9 +25,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,11 +43,85 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
 
         try (CloseableHttpClient closeableHttpClient = HttpClients.custom().setDefaultCookieStore(basicCookieStore).build()) {
             getHttpClientLoggedIn(predictionPlatformUser, closeableHttpClient);
-
-
+            Document htmlDocument = getTippabgabeJsoupDocument(predictionLeague, closeableHttpClient);
+            List<KicktippPredictionEntry> kicktippPredictionEntries = parseKicktippPredictionEntriesFromHtmlDocument(htmlDocument);
+            String tipperId = parseTipperIdFromTippabgabeJsoupDocument(htmlDocument);
+            String tippsaisonId = parseTippsaisonIdFromTippabgabeJsoupDocument(htmlDocument);
+            List<ClassicHttpRequest> postKicktippPredictionsRequests = createPostKicktippPredictionsRequest(kicktippPredictionEntries, matchPredictions, tipperId, tippsaisonId, predictionLeague);
+            sendAllPostKicktippPredictionRequests(postKicktippPredictionsRequests, closeableHttpClient);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private String parseTippsaisonIdFromTippabgabeJsoupDocument(Document htmlDocument) {
+        return htmlDocument.select("input[name=tippsaisonId]").val();
+    }
+
+    private String parseTipperIdFromTippabgabeJsoupDocument(Document htmlDocument) {
+        return htmlDocument.select("input[name=tipperId]").val();
+    }
+
+    private static void sendAllPostKicktippPredictionRequests(List<ClassicHttpRequest> postKicktippPredictionsRequests, CloseableHttpClient closeableHttpClient) {
+        postKicktippPredictionsRequests.forEach(request -> {
+            try {
+                closeableHttpClient.execute(request, response -> {
+                    System.out.println(response.getCode() + " " + response.getReasonPhrase());
+                    return null;
+                });
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    private List<ClassicHttpRequest> createPostKicktippPredictionsRequest(
+            List<KicktippPredictionEntry> kicktippPredictionEntries,
+            List<MatchPrediction> matchPredictions,
+            String tipperId,
+            String tippsaisonId,
+            PredictionLeague predictionLeague
+    ) {
+        HashMap<Integer, List<MatchPrediction>> matchpredictionsPerMatchday = new HashMap<>();
+        for(MatchPrediction matchPrediction : matchPredictions){
+            if(!matchpredictionsPerMatchday.containsKey(matchPrediction.match().matchday())){
+                matchpredictionsPerMatchday.put(matchPrediction.match().matchday(), new ArrayList<>());
+            }
+            matchpredictionsPerMatchday.get(matchPrediction.match().matchday()).add(matchPrediction);
+        }
+
+        ArrayList<ClassicHttpRequest> postTippabgabeRequests = new ArrayList<>();
+        for (Map.Entry<Integer, List<MatchPrediction>> matchPredictionsOfMatchday : matchpredictionsPerMatchday.entrySet()){
+            ArrayList<BasicNameValuePair> formEntries = new ArrayList<>();
+
+            for(MatchPrediction matchPrediction: matchPredictionsOfMatchday.getValue()){
+                KicktippPredictionEntry kicktippPredictionEntry = findKicktippPredictionEntryForMatchPrediction(kicktippPredictionEntries, matchPrediction);
+                formEntries.add(new BasicNameValuePair("spieltippForms[%s].tippAbgegeben".formatted(kicktippPredictionEntry.spieltippFormsId), "true"));
+                formEntries.add(new BasicNameValuePair("spieltippForms[%s].heimTipp".formatted(kicktippPredictionEntry.spieltippFormsId), String.valueOf(matchPrediction.predictedHomeTeamGoals())));
+                formEntries.add(new BasicNameValuePair("spieltippForms[%s].gastTipp".formatted(kicktippPredictionEntry.spieltippFormsId), String.valueOf(matchPrediction.predictedAwayTeamGoals())));
+            }
+
+            formEntries.add(new BasicNameValuePair("tipperId", tipperId));
+            formEntries.add(new BasicNameValuePair("spieltagIndex", matchPredictionsOfMatchday.getKey().toString()));
+            formEntries.add(new BasicNameValuePair("bonus", "false"));
+            formEntries.add(new BasicNameValuePair("tippsaisonId", tippsaisonId));
+            formEntries.add(new BasicNameValuePair("submitbutton", ""));
+
+            ClassicHttpRequest postTippabgabeRequest = ClassicRequestBuilder.post("https://www.kicktipp.de/%s/tippabgabe".formatted(predictionLeague.name()))
+                    .setEntity(new UrlEncodedFormEntity(formEntries))
+                    .build();
+            postTippabgabeRequests.add(postTippabgabeRequest);
+        }
+
+        return postTippabgabeRequests;
+    }
+
+    private KicktippPredictionEntry findKicktippPredictionEntryForMatchPrediction(List<KicktippPredictionEntry> kicktippPredictionEntries, MatchPrediction matchPrediction) {
+        return kicktippPredictionEntries.stream()
+                .filter(kicktippPredictionEntry -> predictionPlatformGatewayMapper.mapStringToFootballTeam(kicktippPredictionEntry.homeTeamName()).equals(matchPrediction.match().homeFootballTeam()))
+                .filter(kicktippPredictionEntry -> predictionPlatformGatewayMapper.mapStringToFootballTeam(kicktippPredictionEntry.awayTeamName()).equals(matchPrediction.match().awayFootballTeam()))
+                .findAny()
+                .orElseThrow();
     }
 
     @Override
@@ -81,7 +155,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
         ClassicHttpRequest getMatchesOfCurrentMatchdayHttpRequest = ClassicRequestBuilder.get(tippAbgabeUrl)
                 .build();
 
-        Document htmlDocument = closeableHttpClient.execute(getMatchesOfCurrentMatchdayHttpRequest, response -> {
+        return closeableHttpClient.execute(getMatchesOfCurrentMatchdayHttpRequest, response -> {
             HttpEntity responseEntity = response.getEntity();
             InputStream responseContentStream = responseEntity.getContent();
             InputStreamReader inputStreamReader = new InputStreamReader(responseContentStream);
@@ -90,7 +164,6 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
                 return Jsoup.parse(htmlDocumentAsString);
             }
         });
-        return htmlDocument;
     }
 
     private static void getHttpClientLoggedIn(PredictionPlatformUser predictionPlatformUser, CloseableHttpClient closeableHttpClient) throws IOException {
@@ -100,10 +173,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
                         new BasicNameValuePair("passwort", predictionPlatformUser.password()))))
                 .build();
 
-        closeableHttpClient.execute(postLoginHttpRequest, response -> {
-            System.out.println(response.getCode() + " " + response.getReasonPhrase());
-            return null;
-        });
+        closeableHttpClient.execute(postLoginHttpRequest, response -> null);
     }
 
     private int parseMatchdayFromHtmlDocument(Document htmlDocument) {
@@ -132,16 +202,26 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
                     predictedAwayGoals = Integer.parseInt(predictedAwayGoalsInput.val());
                 }
 
+                String spieltippFormsId = getSpieltippFormsIdFromTableRowElement(tableRowElement);
 
                 result.add(new KicktippPredictionEntry(
                         teamNamesOfRow.get(0).text(),
                         teamNamesOfRow.get(1).text(),
                         predictedHomeGoals,
-                        predictedAwayGoals
+                        predictedAwayGoals,
+                        spieltippFormsId
                 ));
             }
         }
         return result;
+    }
+
+    private String getSpieltippFormsIdFromTableRowElement(Element tableRowElement) {
+        Pattern pattern = Pattern.compile("\\[(\\d+)]");
+        Matcher matcher = pattern.matcher(tableRowElement.select("input").attr("name"));
+
+        if(!matcher.find()) throw new RuntimeException("No spieltippFormsId could be found");
+        return matcher.group(1);
     }
 
 
@@ -187,7 +267,8 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
             String homeTeamName,
             String awayTeamName,
             @Nullable Integer homeTeamGoals,
-            @Nullable Integer awayTeamGoals
+            @Nullable Integer awayTeamGoals,
+            String spieltippFormsId
     ) {
     }
 }
