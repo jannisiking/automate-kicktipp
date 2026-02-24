@@ -17,6 +17,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.jspecify.annotations.NonNull;
 import org.mapstruct.*;
 import org.springframework.stereotype.Service;
 
@@ -37,57 +38,72 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
     private final PredictionPlatformGatewayMapper predictionPlatformGatewayMapper;
 
     @Override
-    public void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions) {
-        log.info("Place predictions on kicktipp!");
+    public void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions, PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague) {
+        BasicCookieStore basicCookieStore = new BasicCookieStore();
+
+        try (CloseableHttpClient closeableHttpClient = HttpClients.custom().setDefaultCookieStore(basicCookieStore).build()) {
+            getHttpClientLoggedIn(predictionPlatformUser, closeableHttpClient);
+
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
     public List<Match> getUnpredictedMatchesOfUpcomingMatchday(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague) {
         BasicCookieStore basicCookieStore = new BasicCookieStore();
-
         try (CloseableHttpClient closeableHttpClient = HttpClients.custom().setDefaultCookieStore(basicCookieStore).build()) {
-            // LOGIN
-            ClassicHttpRequest postLoginHttpRequest = ClassicRequestBuilder.post("https://www.kicktipp.de/info/profil/loginaction")
-                    .setEntity(new UrlEncodedFormEntity(Arrays.asList(
-                            new BasicNameValuePair("kennung", predictionPlatformUser.username()),
-                            new BasicNameValuePair("passwort", predictionPlatformUser.password()))))
-                    .build();
-
-            closeableHttpClient.execute(postLoginHttpRequest, response -> {
-                System.out.println(response.getCode() + " " + response.getReasonPhrase());
-                return null;
-            });
-
-            // GETTING MATCHES
-
-            ClassicHttpRequest getMatchesOfCurrentMatchdayHttpRequest = ClassicRequestBuilder.get("https://www.kicktipp.de/matellia-maschinen/tippabgabe") // TODO: ADD NAME FROM LEAGUE
-                    .build();
-
-            return closeableHttpClient.execute(getMatchesOfCurrentMatchdayHttpRequest, response -> {
-                System.out.println(response.getCode() + " " + response.getReasonPhrase());
-                HttpEntity responseEntity = response.getEntity();
-                InputStream responseContentStream = responseEntity.getContent();
-                InputStreamReader inputStreamReader = new InputStreamReader(responseContentStream);
-                try (BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
-                    String htmlDocumentAsString = bufferedReader.lines().collect(Collectors.joining());
-                    Document htmlDocument = Jsoup.parse(htmlDocumentAsString);
-                    List<KicktippPredictionEntry> kicktippPredictionEntries = parseKicktippPredictionEntriesFromHtmlDocument(htmlDocument);
-                    int matchday = parseMatchdayFromHtmlDocument(htmlDocument);
-                    return kicktippPredictionEntries.stream()
-                            .filter(entry -> entry.homeTeamGoals() == null || entry.awayTeamGoals() == null)
-                            .map(entry -> predictionPlatformGatewayMapper.mapKicktippPredictionEntryToMatch(
-                                    entry,
-                                    predictionLeague.season(),
-                                    matchday,
-                                    predictionLeague.footballLeague()
-                            ))
-                            .toList();
-                }
-            });
-
+            getHttpClientLoggedIn(predictionPlatformUser, closeableHttpClient);
+            Document htmlDocument = getTippabgabeJsoupDocument(predictionLeague, closeableHttpClient);
+            List<KicktippPredictionEntry> kicktippPredictionEntries = parseKicktippPredictionEntriesFromHtmlDocument(htmlDocument);
+            int matchday = parseMatchdayFromHtmlDocument(htmlDocument);
+            return mapUnpredictedKicktippPredictionEntriesToMatches(predictionLeague, kicktippPredictionEntries, matchday);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private @NonNull List<Match> mapUnpredictedKicktippPredictionEntriesToMatches(PredictionLeague predictionLeague, List<KicktippPredictionEntry> kicktippPredictionEntries, int matchday) {
+        return kicktippPredictionEntries.stream()
+                .filter(entry -> entry.homeTeamGoals() == null || entry.awayTeamGoals() == null)
+                .map(entry -> predictionPlatformGatewayMapper.mapKicktippPredictionEntryToMatch(
+                        entry,
+                        predictionLeague.season(),
+                        matchday,
+                        predictionLeague.footballLeague()
+                ))
+                .toList();
+    }
+
+    private static @NonNull Document getTippabgabeJsoupDocument(PredictionLeague predictionLeague, CloseableHttpClient closeableHttpClient) throws IOException {
+        String tippAbgabeUrl = String.format("https://www.kicktipp.de/%s/tippabgabe", predictionLeague.name());
+        ClassicHttpRequest getMatchesOfCurrentMatchdayHttpRequest = ClassicRequestBuilder.get(tippAbgabeUrl)
+                .build();
+
+        Document htmlDocument = closeableHttpClient.execute(getMatchesOfCurrentMatchdayHttpRequest, response -> {
+            HttpEntity responseEntity = response.getEntity();
+            InputStream responseContentStream = responseEntity.getContent();
+            InputStreamReader inputStreamReader = new InputStreamReader(responseContentStream);
+            try (BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
+                String htmlDocumentAsString = bufferedReader.lines().collect(Collectors.joining());
+                return Jsoup.parse(htmlDocumentAsString);
+            }
+        });
+        return htmlDocument;
+    }
+
+    private static void getHttpClientLoggedIn(PredictionPlatformUser predictionPlatformUser, CloseableHttpClient closeableHttpClient) throws IOException {
+        ClassicHttpRequest postLoginHttpRequest = ClassicRequestBuilder.post("https://www.kicktipp.de/info/profil/loginaction")
+                .setEntity(new UrlEncodedFormEntity(Arrays.asList(
+                        new BasicNameValuePair("kennung", predictionPlatformUser.username()),
+                        new BasicNameValuePair("passwort", predictionPlatformUser.password()))))
+                .build();
+
+        closeableHttpClient.execute(postLoginHttpRequest, response -> {
+            System.out.println(response.getCode() + " " + response.getReasonPhrase());
+            return null;
+        });
     }
 
     private int parseMatchdayFromHtmlDocument(Document htmlDocument) {
