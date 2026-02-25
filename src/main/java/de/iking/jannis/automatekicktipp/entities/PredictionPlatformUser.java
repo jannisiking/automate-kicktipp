@@ -2,6 +2,7 @@ package de.iking.jannis.automatekicktipp.entities;
 
 public record PredictionPlatformUser(
         String username,
-        String password
+        String password,
+        String notificationEmail
 ) {
 }

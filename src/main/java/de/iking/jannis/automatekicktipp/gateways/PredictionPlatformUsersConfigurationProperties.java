@@ -16,5 +16,6 @@ public class PredictionPlatformUsersConfigurationProperties {
     public static class PredictionPlatformUserPropeties {
         private String username;
         private String password;
+        private String notificationEmail;
     }
 }
