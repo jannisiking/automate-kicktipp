@@ -107,7 +107,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
             formEntries.add(new BasicNameValuePair("tippsaisonId", tippsaisonId));
             formEntries.add(new BasicNameValuePair("submitbutton", ""));
 
-            ClassicHttpRequest postTippabgabeRequest = ClassicRequestBuilder.post("https://www.kicktipp.de/%s/tippabgabe".formatted(predictionLeague.name()))
+            ClassicHttpRequest postTippabgabeRequest = ClassicRequestBuilder.post("https://www.kicktipp.de/%s/tippabgabe".formatted(predictionLeague.name().toLowerCase()))
                     .setEntity(new UrlEncodedFormEntity(formEntries))
                     .build();
             postTippabgabeRequests.add(postTippabgabeRequest);
