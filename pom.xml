@@ -84,7 +84,9 @@
         </dependency>
     </dependencies>
 
+    <packaging>jar</packaging>
     <build>
+        <finalName>automate-kicktipp</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
