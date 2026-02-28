@@ -1,3 +1,5 @@
+![Project Logo](assets/project_logo.png)
+
 # Automate Kicktipp
 
 An app to automate betting on kicktipp so I dont loose every time.
