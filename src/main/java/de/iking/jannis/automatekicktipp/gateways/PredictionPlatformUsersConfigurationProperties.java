@@ -1,5 +1,6 @@
 package de.iking.jannis.automatekicktipp.gateways;
 
+import de.iking.jannis.automatekicktipp.entities.FootballLeague;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -17,5 +18,13 @@ public class PredictionPlatformUsersConfigurationProperties {
         private String username;
         private String password;
         private String notificationEmail;
+        private List<PredictionPlatformUserLeagueProperties> leagues;
+
+        @Data
+        public static class PredictionPlatformUserLeagueProperties {
+            private String name;
+            private FootballLeague footballLeague;
+            private Integer seasonStart;
+        }
     }
 }

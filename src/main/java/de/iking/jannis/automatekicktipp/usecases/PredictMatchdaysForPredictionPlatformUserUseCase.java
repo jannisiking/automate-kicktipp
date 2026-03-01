@@ -14,7 +14,6 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     private final PredictionGenerationGateway predictionGenerationGateway;
     private final PredicitionPlatformUserRepositoryGateway predicitionPlatformUserRepositoryGateway;
     private final PredictionPlatformGateway predictionPlatformGateway;
-    private final PredictionLeagueGateway predictionLeagueGateway;
     private final PredictionPlatformUserNotificationGateway predictionPlatformUserNotificationGateway;
 
     public void predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers(){
@@ -22,8 +21,7 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         for(PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers){
             HashMap<PredictionLeague, List<MatchPrediction>> successFullPlacedPredictionsPerPredictionLeague = new HashMap<>();
             HashMap<PredictionLeague, Exception> exceptionsOfFailedPredictionLeagues = new HashMap<>();
-            List<PredictionLeague> predictionLeaguesOfPlatformUser = predictionLeagueGateway.getPredictionLeaguesForPredictionPlatformUser(predictionPlatformUser);
-            for (PredictionLeague predictionLeague : predictionLeaguesOfPlatformUser) {
+            for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
                 try {
                     List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
                     List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
@@ -49,10 +47,6 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         void placePredictionsOnPlatform(List<MatchPrediction> matchPredictions, PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague);
 
         List<Match> getUnpredictedMatchesOfUpcomingMatchday(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague);
-    }
-
-    public interface PredictionLeagueGateway {
-        List<PredictionLeague> getPredictionLeaguesForPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser);
     }
 
     public interface PredictionPlatformUserNotificationGateway {

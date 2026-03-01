@@ -10,9 +10,6 @@ spring:
 prediction-platform:
   users:
 
-prediction-leagues:
-  leagues:
-
 football-data-api:
   api-key:
 
