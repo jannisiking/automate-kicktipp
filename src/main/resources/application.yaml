@@ -1,3 +1,23 @@
 spring:
   application:
     name: automate-kicktipp
+  mail:
+    host:
+    port:
+    username:
+    password:
+
+prediction-platform:
+  users:
+
+prediction-leagues:
+  leagues:
+
+football-data-api:
+  api-key:
+
+email:
+  sender-email:
+
+jobs:
+  predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers: "-"
