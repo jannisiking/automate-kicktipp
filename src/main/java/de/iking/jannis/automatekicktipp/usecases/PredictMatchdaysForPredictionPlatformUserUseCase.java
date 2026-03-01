@@ -1,6 +1,9 @@
 package de.iking.jannis.automatekicktipp.usecases;
 
-import de.iking.jannis.automatekicktipp.entities.*;
+import de.iking.jannis.automatekicktipp.entities.Match;
+import de.iking.jannis.automatekicktipp.entities.MatchPrediction;
+import de.iking.jannis.automatekicktipp.entities.PredictionLeague;
+import de.iking.jannis.automatekicktipp.entities.PredictionPlatformUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,22 +19,26 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     private final PredictionPlatformGateway predictionPlatformGateway;
     private final PredictionPlatformUserNotificationGateway predictionPlatformUserNotificationGateway;
 
-    public void predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers(){
+    public void predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers() {
         List<PredictionPlatformUser> predictionPlatformUsers = predicitionPlatformUserRepositoryGateway.getAllPredictionPlatformUsers();
-        for(PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers){
+        for (PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers) {
             HashMap<PredictionLeague, List<MatchPrediction>> successFullPlacedPredictionsPerPredictionLeague = new HashMap<>();
             HashMap<PredictionLeague, Exception> exceptionsOfFailedPredictionLeagues = new HashMap<>();
             for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
                 try {
                     List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
                     List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
-                    predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
+                    if (!matchPredictions.isEmpty()) {
+                        predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
+                    }
                     successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, matchPredictions); // IMPROVEMENT -> MAYBE RETURN DETAILED RESULT IF ONLY SOME MATCHPREDICTIONS FAIL
-                } catch (Exception e){
+                } catch (Exception e) {
                     exceptionsOfFailedPredictionLeagues.put(predictionLeague, e);
                 }
             }
-            predictionPlatformUserNotificationGateway.notifyPredictionPlatformUser(predictionPlatformUser, successFullPlacedPredictionsPerPredictionLeague, exceptionsOfFailedPredictionLeagues);
+            if (!successFullPlacedPredictionsPerPredictionLeague.isEmpty() || !exceptionsOfFailedPredictionLeagues.isEmpty()) {
+                predictionPlatformUserNotificationGateway.notifyPredictionPlatformUser(predictionPlatformUser, successFullPlacedPredictionsPerPredictionLeague, exceptionsOfFailedPredictionLeagues);
+            }
         }
     }
 
