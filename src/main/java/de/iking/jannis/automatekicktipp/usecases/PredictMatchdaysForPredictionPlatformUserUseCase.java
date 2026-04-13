@@ -7,6 +7,7 @@ import de.iking.jannis.automatekicktipp.entities.PredictionPlatformUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
@@ -22,26 +23,35 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
     public void predictAllUpcomingMatchdaysForAllPredictionLeaguesForAllPlatformUsers() {
         List<PredictionPlatformUser> predictionPlatformUsers = predicitionPlatformUserRepositoryGateway.getAllPredictionPlatformUsers();
         for (PredictionPlatformUser predictionPlatformUser : predictionPlatformUsers) {
-            HashMap<PredictionLeague, List<MatchPrediction>> successFullPlacedPredictionsPerPredictionLeague = new HashMap<>();
-            HashMap<PredictionLeague, Exception> exceptionsOfFailedPredictionLeagues = new HashMap<>();
-            for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
-                try {
-                    List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
-                    if (!matchesToPredict.isEmpty()) {
-                        List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
-                        if (!matchPredictions.isEmpty()) {
-                            predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
-                        }
-                        successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, matchPredictions); // IMPROVEMENT -> MAYBE RETURN DETAILED RESULT IF ONLY SOME MATCHPREDICTIONS FAIL
-                    }
-                } catch (Exception e) {
-                    exceptionsOfFailedPredictionLeagues.put(predictionLeague, e);
-                }
-            }
-            if (!successFullPlacedPredictionsPerPredictionLeague.isEmpty() || !exceptionsOfFailedPredictionLeagues.isEmpty()) {
-                predictionPlatformUserNotificationGateway.notifyPredictionPlatformUser(predictionPlatformUser, successFullPlacedPredictionsPerPredictionLeague, exceptionsOfFailedPredictionLeagues);
+            predictAllUpcomingMatchdaysForAllPredictionLeaguesForPlatformUser(predictionPlatformUser);
+        }
+    }
+
+    private void predictAllUpcomingMatchdaysForAllPredictionLeaguesForPlatformUser(PredictionPlatformUser predictionPlatformUser) {
+        HashMap<PredictionLeague, List<MatchPrediction>> successFullPlacedPredictionsPerPredictionLeague = new HashMap<>();
+        HashMap<PredictionLeague, Exception> exceptionsOfFailedPredictionLeagues = new HashMap<>();
+        for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
+            try {
+                List<MatchPrediction> predictedMatches = predictUnpredictedMatchesForPredictionLeagueOfPredictionPlatformUser(predictionPlatformUser, predictionLeague);
+                successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, predictedMatches);
+            } catch (Exception e) {
+                exceptionsOfFailedPredictionLeagues.put(predictionLeague, e);
             }
         }
+        if (!successFullPlacedPredictionsPerPredictionLeague.isEmpty() || !exceptionsOfFailedPredictionLeagues.isEmpty()) {
+            predictionPlatformUserNotificationGateway.notifyPredictionPlatformUser(predictionPlatformUser, successFullPlacedPredictionsPerPredictionLeague, exceptionsOfFailedPredictionLeagues);
+        }
+    }
+
+    private List<MatchPrediction> predictUnpredictedMatchesForPredictionLeagueOfPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague) {
+        List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
+        if (matchesToPredict.isEmpty()) return Collections.emptyList();
+
+        List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
+        if (matchPredictions.isEmpty()) return Collections.emptyList();
+
+        predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
+        return matchPredictions; // IMPROVEMENT -> MAYBE RETURN DETAILED RESULT IF ONLY SOME MATCHPREDICTIONS FAIL
     }
 
     public interface PredictionGenerationGateway {
