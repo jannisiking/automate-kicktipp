@@ -27,11 +27,13 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
             for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
                 try {
                     List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
-                    List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
-                    if (!matchPredictions.isEmpty()) {
-                        predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
+                    if (!matchesToPredict.isEmpty()) {
+                        List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
+                        if (!matchPredictions.isEmpty()) {
+                            predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);
+                        }
+                        successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, matchPredictions); // IMPROVEMENT -> MAYBE RETURN DETAILED RESULT IF ONLY SOME MATCHPREDICTIONS FAIL
                     }
-                    successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, matchPredictions); // IMPROVEMENT -> MAYBE RETURN DETAILED RESULT IF ONLY SOME MATCHPREDICTIONS FAIL
                 } catch (Exception e) {
                     exceptionsOfFailedPredictionLeagues.put(predictionLeague, e);
                 }

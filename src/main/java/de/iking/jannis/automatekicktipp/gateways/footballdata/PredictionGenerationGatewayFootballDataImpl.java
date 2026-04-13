@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.util.Collections;
 import java.util.List;
 
 // TODO: REFACTOREN NACH CLEAN CODE
@@ -33,6 +34,8 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
 
     @Override
     public List<MatchPrediction> getPredicionsForMatches(List<Match> matchesOfMatchday) {
+        if(matchesOfMatchday.isEmpty()) return Collections.emptyList();
+
         List<FootballLeague> distinctLeagues = matchesOfMatchday.stream().map(Match::footballLeague).distinct().toList();
         List<Integer> distinctMatchdays = matchesOfMatchday.stream().map(Match::matchday).distinct().toList();
         List<Season> distinctSeasons = matchesOfMatchday.stream().map(Match::season).distinct().toList();
