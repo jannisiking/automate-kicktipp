@@ -60,8 +60,8 @@ public class PredictionPlatformUserNotificationGatewayEmailImpl implements Predi
 
         stringBuilder.append("<h2>Fehlgeschlagene Tippligen: </h2>");
         for(Map.Entry<PredictionLeague, Exception> entry : exceptionsOfFailedPredictionLeagues.entrySet()){
-            stringBuilder.append("<h3>").append(entry.getKey()).append("</h3>");
-            stringBuilder.append("<p>").append(entry.getValue().getMessage()).append("</p>");
+            stringBuilder.append("<h3>").append(entry.getKey().name()).append("</h3>");
+            stringBuilder.append("<p>").append(entry.getValue().toString()).append("</p>");
         }
 
         return stringBuilder.toString();
