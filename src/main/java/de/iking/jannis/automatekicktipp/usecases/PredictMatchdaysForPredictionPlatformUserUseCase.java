@@ -33,7 +33,9 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
             try {
                 List<MatchPrediction> predictedMatches = predictUnpredictedMatchesForPredictionLeagueOfPredictionPlatformUser(predictionPlatformUser, predictionLeague);
-                successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, predictedMatches);
+                if (!predictedMatches.isEmpty()) {
+                    successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, predictedMatches);
+                }
             } catch (Exception e) {
                 exceptionsOfFailedPredictionLeagues.put(predictionLeague, e);
             }
