@@ -5,6 +5,7 @@ import de.iking.jannis.automatekicktipp.entities.MatchPrediction;
 import de.iking.jannis.automatekicktipp.entities.PredictionLeague;
 import de.iking.jannis.automatekicktipp.entities.PredictionPlatformUser;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -13,6 +14,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PredictMatchdaysForPredictionPlatformUserUseCase {
 
     private final PredictionGenerationGateway predictionGenerationGateway;
@@ -33,6 +35,7 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
         for (PredictionLeague predictionLeague : predictionPlatformUser.predictionLeagues()) {
             try {
                 List<MatchPrediction> predictedMatches = predictUnpredictedMatchesForPredictionLeagueOfPredictionPlatformUser(predictionPlatformUser, predictionLeague);
+                log.debug("{} matches predicted", predictedMatches.size());
                 if (!predictedMatches.isEmpty()) {
                     successFullPlacedPredictionsPerPredictionLeague.put(predictionLeague, predictedMatches);
                 }
@@ -47,9 +50,11 @@ public class PredictMatchdaysForPredictionPlatformUserUseCase {
 
     private List<MatchPrediction> predictUnpredictedMatchesForPredictionLeagueOfPredictionPlatformUser(PredictionPlatformUser predictionPlatformUser, PredictionLeague predictionLeague) {
         List<Match> matchesToPredict = predictionPlatformGateway.getUnpredictedMatchesOfUpcomingMatchday(predictionPlatformUser, predictionLeague);
+        log.debug("{} unpredicted matches of upcoming matchday found", matchesToPredict.size());
         if (matchesToPredict.isEmpty()) return Collections.emptyList();
 
         List<MatchPrediction> matchPredictions = predictionGenerationGateway.getPredicionsForMatches(matchesToPredict);
+        log.debug("{} predictions generated", matchPredictions.size());
         if (matchPredictions.isEmpty()) return Collections.emptyList();
 
         predictionPlatformGateway.placePredictionsOnPlatform(matchPredictions, predictionPlatformUser, predictionLeague);

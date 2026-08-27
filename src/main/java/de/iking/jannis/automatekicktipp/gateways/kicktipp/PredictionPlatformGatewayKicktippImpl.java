@@ -45,6 +45,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
             getHttpClientLoggedIn(predictionPlatformUser, closeableHttpClient);
             Document htmlDocument = getTippabgabeJsoupDocument(predictionLeague, closeableHttpClient);
             List<KicktippPredictionEntry> kicktippPredictionEntries = parseKicktippPredictionEntriesFromHtmlDocument(htmlDocument);
+            log.debug("{} prediction entries found", kicktippPredictionEntries.size());
             String tipperId = parseTipperIdFromTippabgabeJsoupDocument(htmlDocument);
             String tippsaisonId = parseTippsaisonIdFromTippabgabeJsoupDocument(htmlDocument);
             List<ClassicHttpRequest> postKicktippPredictionsRequests = createPostKicktippPredictionsRequest(kicktippPredictionEntries, matchPredictions, tipperId, tippsaisonId, predictionLeague);
@@ -183,7 +184,7 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
 
     private List<KicktippPredictionEntry> parseKicktippPredictionEntriesFromHtmlDocument(Document htmlDocument) {
         ArrayList<KicktippPredictionEntry> result = new ArrayList<>();
-        Elements tableRowElements = htmlDocument.select("tr:not(.label)");
+        Elements tableRowElements = htmlDocument.select("#tippabgabeSpiele tr:has(.kicktipp-tippabgabe)");
 
         for(Element tableRowElement : tableRowElements){
             if(tableRowElement.select(".nichttippbar").isEmpty()){
@@ -234,7 +235,6 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
         @ValueMapping(source = "Eintracht Frankfurt", target = "FRANKFURT")
         @ValueMapping(source = "1. FC Köln", target = "KOELN")
         @ValueMapping(source = "1899 Hoffenheim", target = "HOFFENHEIM")
-        @ValueMapping(source = "VfL Wolfsburg", target = "WOLFSBURG")
         @ValueMapping(source = "FC Augsburg", target = "AUGSBURG")
         @ValueMapping(source = "1. FC Union Berlin", target = "UNION_BERLIN")
         @ValueMapping(source = "Bayer 04 Leverkusen", target = "LEVERKUSEN")
@@ -242,10 +242,11 @@ public class PredictionPlatformGatewayKicktippImpl implements PredictMatchdaysFo
         @ValueMapping(source = "Borussia Dortmund", target = "DORTMUND")
         @ValueMapping(source = "SC Freiburg", target = "FREIBURG")
         @ValueMapping(source = "Bor. Mönchengladbach", target = "GLADBACH")
-        @ValueMapping(source = "FC St. Pauli", target = "PAULI")
         @ValueMapping(source = "Werder Bremen", target = "BREMEN")
-        @ValueMapping(source = "1. FC Heidenheim 1846", target = "HEIDENHEIM")
         @ValueMapping(source = "VfB Stuttgart", target = "STUTTGART")
+        @ValueMapping(source = "SC Paderborn 07", target = "PADERBORN")
+        @ValueMapping(source = "FC Schalke 04", target = "SCHALKE")
+        @ValueMapping(source = "SV Elversberg", target = "ELVERSBERG")
         @ValueMapping(source = MappingConstants.ANY_UNMAPPED, target = MappingConstants.THROW_EXCEPTION)
         abstract FootballTeam mapStringToFootballTeam(String teamName);
 

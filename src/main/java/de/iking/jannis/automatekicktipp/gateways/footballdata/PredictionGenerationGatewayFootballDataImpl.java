@@ -72,7 +72,7 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
             winnerEntry = awayTeamTableEntry;
         }
 
-        int predictedWinnerGoals = Math.ceilDiv(winnerEntry.goalsFor(), winnerEntry.playedGames());
+        int predictedWinnerGoals = Math.ceilDiv(winnerEntry.goalsFor(), winnerEntry.playedGames()>0? winnerEntry.playedGames() : 1);
 
         if(winnerEntry.equals(homeTeamTableEntry)){
             return new MatchPrediction(
@@ -152,7 +152,6 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         @ValueMapping(source = "FRANKFURT", target = "SGE")
         @ValueMapping(source = "KOELN", target = "KOE")
         @ValueMapping(source = "HOFFENHEIM", target = "TSG")
-        @ValueMapping(source = "WOLFSBURG", target = "WOB")
         @ValueMapping(source = "AUGSBURG", target = "FCA")
         @ValueMapping(source = "UNION_BERLIN", target = "UNB")
         @ValueMapping(source = "LEVERKUSEN", target = "B04")
@@ -160,10 +159,11 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
         @ValueMapping(source = "DORTMUND", target = "BVB")
         @ValueMapping(source = "FREIBURG", target = "SCF")
         @ValueMapping(source = "GLADBACH", target = "BMG")
-        @ValueMapping(source = "PAULI", target = "STP")
         @ValueMapping(source = "BREMEN", target = "SVW")
-        @ValueMapping(source = "HEIDENHEIM", target = "HEI")
         @ValueMapping(source = "STUTTGART", target = "VFB")
+        @ValueMapping(source = "SCHALKE", target = "S04")
+        @ValueMapping(source = "ELVERSBERG", target = "ELV")
+        @ValueMapping(source = "PADERBORN", target = "SCP")
         @ValueMapping(source = MappingConstants.ANY_UNMAPPED, target = MappingConstants.THROW_EXCEPTION)
         abstract String footballTeamToApiTlaName(FootballTeam footballTeam);
     }

@@ -8,7 +8,6 @@ public enum FootballTeam {
     FRANKFURT(FootballLeague.BUNDESLIGA_1),
     KOELN(FootballLeague.BUNDESLIGA_1),
     HOFFENHEIM(FootballLeague.BUNDESLIGA_1),
-    WOLFSBURG(FootballLeague.BUNDESLIGA_1),
     AUGSBURG(FootballLeague.BUNDESLIGA_1),
     UNION_BERLIN(FootballLeague.BUNDESLIGA_1),
     LEVERKUSEN(FootballLeague.BUNDESLIGA_1),
@@ -16,10 +15,11 @@ public enum FootballTeam {
     DORTMUND(FootballLeague.BUNDESLIGA_1),
     FREIBURG(FootballLeague.BUNDESLIGA_1),
     GLADBACH(FootballLeague.BUNDESLIGA_1),
-    PAULI(FootballLeague.BUNDESLIGA_1),
     BREMEN(FootballLeague.BUNDESLIGA_1),
-    HEIDENHEIM(FootballLeague.BUNDESLIGA_1),
-    STUTTGART(FootballLeague.BUNDESLIGA_1);
+    STUTTGART(FootballLeague.BUNDESLIGA_1),
+    ELVERSBERG(FootballLeague.BUNDESLIGA_1),
+    SCHALKE(FootballLeague.BUNDESLIGA_1),
+    PADERBORN(FootballLeague.BUNDESLIGA_1);
 
      final FootballLeague league;
 
