@@ -64,29 +64,25 @@ public class PredictionGenerationGatewayFootballDataImpl implements PredictMatch
                 .findAny()
                 .orElseThrow();
 
-        TableResponse.Standing.TableEntry winnerEntry;
+        double leagueAverageGoalsPerTeamAndGame = calculateLeagueAverageGoalsPerTeamAndGame(totalStanding);
 
-        if(homeTeamTableEntry.position()<awayTeamTableEntry.position()){
-            winnerEntry = homeTeamTableEntry;
-        } else {
-            winnerEntry = awayTeamTableEntry;
-        }
+        ExpectedPointsScoreCalculator.Score score = ExpectedPointsScoreCalculator.calculateBestScore(
+                toTeamStats(homeTeamTableEntry),
+                toTeamStats(awayTeamTableEntry),
+                leagueAverageGoalsPerTeamAndGame
+        );
 
-        int predictedWinnerGoals = Math.ceilDiv(winnerEntry.goalsFor(), winnerEntry.playedGames()>0? winnerEntry.playedGames() : 1);
+        return new MatchPrediction(match, score.homeGoals(), score.awayGoals());
+    }
 
-        if(winnerEntry.equals(homeTeamTableEntry)){
-            return new MatchPrediction(
-                    match,
-                    predictedWinnerGoals,
-                    0 // TODO: IMPLEMENT AN ALGORITHM THAT DYNAMICALLY CALCULATES THAT
-            );
-        } else {
-            return new MatchPrediction(
-                    match,
-                    0, // TODO: IMPLEMENT AN ALGORITHM THAT DYNAMICALLY CALCULATES THAT
-                    predictedWinnerGoals
-            );
-        }
+    private static ExpectedPointsScoreCalculator.TeamStats toTeamStats(TableResponse.Standing.TableEntry tableEntry) {
+        return new ExpectedPointsScoreCalculator.TeamStats(tableEntry.playedGames(), tableEntry.goalsFor(), tableEntry.goalsAgainst());
+    }
+
+    private static double calculateLeagueAverageGoalsPerTeamAndGame(TableResponse.Standing totalStanding) {
+        int totalGoals = totalStanding.table().stream().mapToInt(TableResponse.Standing.TableEntry::goalsFor).sum();
+        int totalGames = totalStanding.table().stream().mapToInt(TableResponse.Standing.TableEntry::playedGames).sum();
+        return totalGames > 0 ? totalGoals / (double) totalGames : ExpectedPointsScoreCalculator.DEFAULT_AVERAGE_GOALS_PER_TEAM_AND_GAME;
     }
 
     private TableResponse.Standing getTotalTableStandingFromFootballDataApi(Season season, int matchday, FootballLeague footballLeague) {
